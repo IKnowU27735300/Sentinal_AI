@@ -1,4 +1,4 @@
-const API_BASE = '/api';
+const API_BASE = (import.meta as any).env?.VITE_API_BASE_URL || '/api';
 
 class ApiError extends Error {
   constructor(
@@ -12,6 +12,14 @@ class ApiError extends Error {
 }
 
 async function handleResponse<T>(response: Response): Promise<T> {
+  const contentType = response.headers.get('content-type') || '';
+  if (contentType.includes('text/html')) {
+    throw new ApiError(
+      'API endpoint returned HTML (backend agent offline or unrouted).',
+      response.status
+    );
+  }
+
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw new ApiError(
@@ -20,7 +28,15 @@ async function handleResponse<T>(response: Response): Promise<T> {
       data
     );
   }
-  return response.json();
+
+  try {
+    return await response.json();
+  } catch (err: any) {
+    throw new ApiError(
+      `Invalid JSON received from server: ${err?.message || 'Parse error'}`,
+      response.status
+    );
+  }
 }
 
 export const api = {

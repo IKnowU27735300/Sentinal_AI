@@ -1,11 +1,20 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from './api';
 import type { AgentConfiguration, ServiceTelemetry, AuditLogEntry, IncidentAlert, EnvironmentInfo, ScheduleOptimizationResult, DiscoveredServerProfile, CloudProject, RcaReport } from '../types';
+import { INITIAL_CONFIG } from '../constants/config';
+import { generateMockTelemetry, MOCK_AUDIT_LOGS, MOCK_ENVIRONMENTS } from '../mocks';
 
 export function useConfig() {
   return useQuery({
     queryKey: ['config'],
-    queryFn: () => api.get<AgentConfiguration>('/api/config'),
+    queryFn: async () => {
+      try {
+        return await api.get<AgentConfiguration>('/api/config');
+      } catch (err) {
+        console.warn('Backend /api/config unreachable, using default configuration');
+        return INITIAL_CONFIG;
+      }
+    },
     staleTime: 30000,
   });
 }
@@ -13,7 +22,13 @@ export function useConfig() {
 export function useTelemetry(env?: string) {
   return useQuery({
     queryKey: ['telemetry', env],
-    queryFn: () => api.get<{ cluster: any; services: ServiceTelemetry[] }>('/api/telemetry', env ? { env } : {}),
+    queryFn: async () => {
+      try {
+        return await api.get<{ cluster: any; services: ServiceTelemetry[] }>('/api/telemetry', env ? { env } : {});
+      } catch {
+        return generateMockTelemetry(INITIAL_CONFIG.services, env || 'prod-alpha');
+      }
+    },
     refetchInterval: 6000,
     staleTime: 5000,
   });
@@ -22,7 +37,13 @@ export function useTelemetry(env?: string) {
 export function useAuditLog() {
   return useQuery({
     queryKey: ['audit-log'],
-    queryFn: () => api.get<AuditLogEntry[]>('/api/audit-log'),
+    queryFn: async () => {
+      try {
+        return await api.get<AuditLogEntry[]>('/api/audit-log');
+      } catch {
+        return MOCK_AUDIT_LOGS;
+      }
+    },
     staleTime: 10000,
   });
 }
@@ -30,7 +51,13 @@ export function useAuditLog() {
 export function useIncidents() {
   return useQuery({
     queryKey: ['incidents'],
-    queryFn: () => api.get<{ hasIncident: boolean; incident?: IncidentAlert }>('/api/incidents'),
+    queryFn: async () => {
+      try {
+        return await api.get<{ hasIncident: boolean; incident?: IncidentAlert }>('/api/incidents');
+      } catch {
+        return { hasIncident: false };
+      }
+    },
     refetchInterval: 10000,
     staleTime: 5000,
   });
@@ -39,7 +66,13 @@ export function useIncidents() {
 export function useEnvironments() {
   return useQuery({
     queryKey: ['environments'],
-    queryFn: () => api.get<EnvironmentInfo[]>('/api/environments'),
+    queryFn: async () => {
+      try {
+        return await api.get<EnvironmentInfo[]>('/api/environments');
+      } catch {
+        return MOCK_ENVIRONMENTS;
+      }
+    },
     staleTime: 60000,
   });
 }

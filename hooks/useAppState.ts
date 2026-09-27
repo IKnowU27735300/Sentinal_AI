@@ -3,29 +3,51 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 import type { AgentConfiguration, EnvironmentInfo, View } from '../types';
 import { INITIAL_CONFIG } from '../constants/config';
+import { MOCK_ENVIRONMENTS } from '../mocks';
 
 export function useAppState() {
   const [currentView, setCurrentView] = useState<View>('dashboard');
   const [config, setConfigState] = useState<AgentConfiguration>(INITIAL_CONFIG);
   const [hasIncident, setHasIncident] = useState(false);
-  const [environments, setEnvironments] = useState<EnvironmentInfo[]>([]);
+  const [environments, setEnvironments] = useState<EnvironmentInfo[]>(MOCK_ENVIRONMENTS);
   const [currentEnvId, setCurrentEnvId] = useState('prod-alpha');
+  const [isDemoMode, setIsDemoMode] = useState(false);
 
   const configQuery = useQuery({
     queryKey: ['config'],
-    queryFn: () => api.get<AgentConfiguration>('/api/config'),
+    queryFn: async () => {
+      try {
+        return await api.get<AgentConfiguration>('/api/config');
+      } catch (err) {
+        setIsDemoMode(true);
+        return INITIAL_CONFIG;
+      }
+    },
     staleTime: 30000,
   });
 
   const environmentsQuery = useQuery({
     queryKey: ['environments'],
-    queryFn: () => api.get<EnvironmentInfo[]>('/api/environments'),
+    queryFn: async () => {
+      try {
+        return await api.get<EnvironmentInfo[]>('/api/environments');
+      } catch (err) {
+        setIsDemoMode(true);
+        return MOCK_ENVIRONMENTS;
+      }
+    },
     staleTime: 60000,
   });
 
   const incidentsQuery = useQuery({
     queryKey: ['incidents'],
-    queryFn: () => api.get<{ hasIncident: boolean; incident?: any }>('/api/incidents'),
+    queryFn: async () => {
+      try {
+        return await api.get<{ hasIncident: boolean; incident?: any }>('/api/incidents');
+      } catch {
+        return { hasIncident: false };
+      }
+    },
     refetchInterval: 10000,
     staleTime: 5000,
   });
@@ -53,8 +75,8 @@ export function useAppState() {
     // Queries will auto-refetch
   }, []);
 
-  const loading = configQuery.isLoading || environmentsQuery.isLoading;
-  const error = configQuery.error?.message || environmentsQuery.error?.message || '';
+  const loading = configQuery.isLoading && !isDemoMode;
+  const error = '';
 
   return {
     currentView,
@@ -63,6 +85,8 @@ export function useAppState() {
     setConfig,
     loading,
     error,
+    isDemoMode,
+    setIsDemoMode,
     hasIncident,
     setHasIncident,
     environments,
