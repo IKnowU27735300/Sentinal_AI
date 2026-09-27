@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 import type { AgentConfiguration, EnvironmentInfo, View } from '../types';
@@ -11,7 +11,7 @@ export function useAppState() {
   const [hasIncident, setHasIncident] = useState(false);
   const [environments, setEnvironments] = useState<EnvironmentInfo[]>(MOCK_ENVIRONMENTS);
   const [currentEnvId, setCurrentEnvId] = useState('prod-alpha');
-  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [userDemoMode, setUserDemoMode] = useState(false);
 
   const configQuery = useQuery({
     queryKey: ['config'],
@@ -19,7 +19,6 @@ export function useAppState() {
       try {
         return await api.get<AgentConfiguration>('/api/config');
       } catch (err) {
-        setIsDemoMode(true);
         return INITIAL_CONFIG;
       }
     },
@@ -32,7 +31,6 @@ export function useAppState() {
       try {
         return await api.get<EnvironmentInfo[]>('/api/environments');
       } catch (err) {
-        setIsDemoMode(true);
         return MOCK_ENVIRONMENTS;
       }
     },
@@ -52,30 +50,41 @@ export function useAppState() {
     staleTime: 5000,
   });
 
-  // Sync config from query
-  if (configQuery.data) {
-    setConfigState(configQuery.data);
-  }
+  // Safely sync config when query data changes
+  useEffect(() => {
+    if (configQuery.data) {
+      setConfigState(configQuery.data);
+    }
+  }, [configQuery.data]);
 
-  // Sync environments from query
-  if (environmentsQuery.data) {
-    setEnvironments(environmentsQuery.data);
-  }
+  // Safely sync environments when query data changes
+  useEffect(() => {
+    if (environmentsQuery.data) {
+      setEnvironments(environmentsQuery.data);
+    }
+  }, [environmentsQuery.data]);
 
-  // Sync incidents from query
-  if (incidentsQuery.data?.hasIncident) {
-    setHasIncident(true);
-  }
+  // Safely sync incidents when query data changes
+  useEffect(() => {
+    if (incidentsQuery.data?.hasIncident !== undefined) {
+      setHasIncident(incidentsQuery.data.hasIncident);
+    }
+  }, [incidentsQuery.data?.hasIncident]);
 
   const setConfig = useCallback((newConfig: AgentConfiguration) => {
     setConfigState(newConfig);
   }, []);
 
   const refreshAll = useCallback(async () => {
-    // Queries will auto-refetch
-  }, []);
+    await Promise.all([
+      configQuery.refetch(),
+      environmentsQuery.refetch(),
+      incidentsQuery.refetch(),
+    ]);
+  }, [configQuery, environmentsQuery, incidentsQuery]);
 
-  const loading = configQuery.isLoading && !isDemoMode;
+  const isDemoMode = userDemoMode || Boolean(configQuery.isError || environmentsQuery.isError || configQuery.data === INITIAL_CONFIG);
+  const loading = configQuery.isLoading && !isDemoMode && environments.length === 0;
   const error = '';
 
   return {
@@ -86,14 +95,13 @@ export function useAppState() {
     loading,
     error,
     isDemoMode,
-    setIsDemoMode,
+    setIsDemoMode: setUserDemoMode,
     hasIncident,
     setHasIncident,
     environments,
     currentEnvId,
     setCurrentEnvId,
     refreshAll,
-    // Expose query states for components that need them
     configQuery,
     environmentsQuery,
     incidentsQuery,
