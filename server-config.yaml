@@ -1,29 +1,62 @@
-project_name: "My App"
-server_timezone: "Asia/Kolkata"
-
+project_name: My App
+server_timezone: Asia/Kolkata
 maintenance_window:
-  days: ["Sunday"]                 # Full names: Sunday, Monday, etc.
-  start_time: "02:00"
-  end_time: "05:00"
-
+  days:
+    - Sunday
+  start_time: '02:00'
+  end_time: '05:00'
 services:
-  - name: "frontend"
-    type: "nginx"                 # or "static", "docker", "systemd"
-    health_check: "http://localhost:80/health"
-  - name: "api"
-    type: "docker"
-    container_name: "myapp-api"
-    health_check: "http://localhost:8000/health"
-  - name: "database"
-    type: "postgres"
-    host: "localhost"
+  - name: frontend
+    type: nginx
+    health_check: http://localhost:80/health
+  - name: api
+    type: docker
+    container_name: myapp-api
+    health_check: http://localhost:8000/health
+  - name: database
+    type: postgres
+    host: localhost
     port: 5432
-    username: "app_user"         # password stored in secure env/secrets
-
+    username: app_user
+  - name: payment-microservice
+    type: docker
+    health_check: http://localhost:8000/health
+    host: localhost
+    port: 8000
+    container_name: payment-microservice-container
+  - name: localhost
+    type: docker
+    health_check: http://localhost:8000/health
+    host: localhost
+    port: 8000
+    container_name: localhost-container
+  - name: nextjs-storefront
+    type: vercel
+    host: nextjs-storefront.vercel.app
+    health_check: https://nextjs-storefront.vercel.app/api/health
+    details: Vercel Deployment (Next.js 14, iad1)
+  - name: fastapi-backend
+    type: render
+    host: fastapi-api.onrender.com
+    health_check: https://fastapi-api.onrender.com/health
+    details: Render Service (Python 3.11 / FastAPI, oregon)
+  - name: marketing-docs
+    type: vercel
+    host: docs-edge.vercel.app
+    health_check: https://docs-edge.vercel.app/health
+    details: Vercel Deployment (SvelteKit / Tailwind, sfo1 (San Francisco))
+  - name: node-auth-service
+    type: render
+    host: auth-node.onrender.com
+    health_check: https://auth-node.onrender.com/health
+    details: Render Service (Node.js 20 / Express (Web Service), frankfurt (EU Central))
 notifications:
-  method: "email"                # or "stdout", "webhook"
-  contact: "user@example.com"
-
+  method: email
+  contact: user@example.com
+  notify_on_warning: true
 security:
   allow_auto_remediation: true
-  allowed_actions: ["restart_service", "trigger_backup"]
+  allowed_actions:
+    - restart_service
+    - trigger_backup
+  ssh_key_path: ''

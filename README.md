@@ -31,7 +31,6 @@ It consists of:
 
 ### Prerequisites
 
-*   From requirements file install the required setup files for the project to run without any error
 *   Node.js (v18 or higher)
 *   npm
 
@@ -68,9 +67,9 @@ npm run server
 ```bash
 npm run dev
 ```
-*Runs on http://localhost:3000*
+*Runs on http://localhost:5173*
 
-Open [http://localhost:3000](http://localhost:3000) to view the dashboard.
+Open [http://localhost:5173](http://localhost:5173) to view the dashboard.
 
 ## Configuration
 
